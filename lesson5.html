@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PYVILLE — String Indexing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Rubik:wght@400;500;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1020; --panel:#131c30; --panel2:#0e1526; --code:#0a0f1c;
+  --line:#22304f; --line2:#2c3e63;
+  --ink:#e8eefc; --dim:#8fa3c8;
+  --neon:#3ddc97; --cyan:#38d6f5; --mag:#ff8fb1; --amber:#ffc857; --red:#ff5d73; --violet:#8f7bff;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Rubik',system-ui,sans-serif;color:var(--ink);background:var(--bg);
+  background-image:radial-gradient(900px 480px at 75% -10%,rgba(35,52,105,.5),transparent);overflow-x:hidden}
+
+.topbar{position:sticky;top:0;z-index:80;display:flex;align-items:center;gap:14px;padding:10px 16px;
+  background:rgba(11,16,32,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.logo{font-family:'Unbounded',cursive;font-weight:900;font-size:18px;letter-spacing:2px;color:var(--neon);
+  text-shadow:0 0 14px rgba(61,220,151,.55)}
+.cur{animation:blink 1s steps(1) infinite}
+.lvl{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--cyan);border:1px solid var(--line2);
+  padding:4px 10px;border-radius:6px;background:var(--panel2)}
+.prog{margin-left:auto;display:flex;align-items:center;gap:9px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--dim)}
+.pbar{width:130px;height:6px;background:#1a2440;border-radius:99px;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--neon),var(--cyan));transition:width .5s}
+
+.layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;max-width:1440px;margin:16px auto;padding:0 14px;align-items:start}
+.side{position:sticky;top:64px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 80px);overflow:auto;padding:12px 4px 10px}
+.main{display:flex;flex-direction:column;gap:24px}
+
+.board{background:
+  repeating-linear-gradient(0deg,rgba(170,200,255,.08) 0 2px,transparent 2px 5px),
+  linear-gradient(180deg,#2a3d68,#203055);
+ border:2px solid var(--line2);border-radius:12px;padding:16px 14px 10px;
+ font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.9;position:relative;word-break:break-word;
+ box-shadow:0 10px 26px rgba(0,0,0,.5);transition:box-shadow .3s,border-color .3s,font-size .3s}
+.boardTag{position:absolute;top:-11px;left:12px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;
+  padding:2px 10px;border-radius:5px;border:1px solid;transition:.2s}
+.tagS{color:var(--amber);border-color:var(--amber);background:var(--code)}
+.board .var{font-weight:700}
+.board .varS{color:var(--amber)}
+.board .pun{color:#8fa3c8}
+.board .q{color:var(--amber);font-weight:700}
+.board .str{color:#b9c9ea;font-style:italic;border-radius:4px;padding:0 2px;transition:background .3s}
+.board .str.on{color:var(--amber);font-style:normal;font-weight:600}
+.board .str.lit{animation:slotFlash 2.6s}
+.board .str.target{background:rgba(255,200,87,.45);color:#fff;font-style:normal;outline:2px solid var(--amber);
+  border-radius:4px;animation:targetPulse .7s ease-in-out infinite}
+.board .str.ghost{color:var(--neon);font-style:normal;border:1px dashed var(--neon);background:rgba(61,220,151,.18);
+  border-radius:4px;animation:targetPulse .7s ease-in-out infinite}
+@keyframes targetPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,200,87,0)}50%{box-shadow:0 0 14px 3px rgba(255,200,87,.65)}}
+
+.board.active{font-size:15px;line-height:2;
+ background:
+  repeating-linear-gradient(0deg,rgba(255,200,87,.12) 0 2px,transparent 2px 5px),
+  linear-gradient(180deg,#8a6d2b,#6b521b);
+ border-color:var(--amber);box-shadow:0 0 0 2px var(--amber),0 0 30px rgba(255,200,87,.45)}
+.board.active .boardTag{transform:scale(1.12);filter:brightness(1.35)}
+.board.pulse{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber),0 0 32px var(--amber);z-index:5}
+.board.pulse .boardTag{transform:scale(1.08);filter:brightness(1.3)}
+.boardPulseAnim{animation:boardPulse 3s ease-in-out}
+@keyframes boardPulse{
+  0%,100%{box-shadow:0 10px 26px rgba(0,0,0,.5);border-color:var(--line2)}
+  20%{box-shadow:0 0 0 3px var(--cyan),0 0 36px var(--cyan);border-color:var(--cyan)}
+  40%{box-shadow:0 0 0 4px var(--amber),0 0 44px var(--amber);border-color:var(--amber)}
+  60%{box-shadow:0 0 0 3px var(--neon),0 0 36px var(--neon);border-color:var(--neon)}
+  80%{box-shadow:0 0 0 3px var(--mag),0 0 32px var(--mag);border-color:var(--mag)}
+}
+
+.snake{display:flex;gap:10px;align-items:stretch;padding:2px 2px 0}
+.snakeBody{font-size:42px;filter:drop-shadow(0 0 10px rgba(61,220,151,.45));animation:sway2 3.5s ease-in-out infinite;flex:0 0 auto;align-self:center}
+.term{flex:1;background:#0c1626;border:1px solid var(--neon);border-radius:10px;box-shadow:0 0 18px rgba(61,220,151,.28);overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.termTxt{padding:12px 14px;font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:1.6;color:var(--neon);min-height:50px;font-weight:600;transition:color .3s;white-space:pre-wrap}
+.term.err{border-color:var(--red);box-shadow:0 0 18px rgba(255,93,115,.35)}
+.termTxt.err{color:var(--red)}
+
+.mission{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:14px 16px;position:sticky;top:64px;z-index:60;
+  box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.mission.done{border-color:var(--neon);box-shadow:0 0 16px rgba(61,220,151,.18)}
+.mHead{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.chip{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:11px;border-radius:5px;padding:3px 9px;border:1px solid}
+.chipS{color:var(--amber);border-color:var(--amber)}
+.chipOp{color:var(--dim);border-color:var(--line2)}
+.mNum{margin-left:auto;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--dim);font-size:12px}
+.menuBtn{margin-left:8px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);background:transparent;
+  border:1px solid var(--line2);border-radius:5px;padding:3px 9px;cursor:pointer;transition:.15s}
+.menuBtn:hover{color:var(--amber);border-color:var(--amber);background:rgba(255,200,87,.08)}
+.mBarWrap{height:5px;background:#1a2440;border-radius:99px;overflow:hidden;margin-bottom:12px}
+.mBarWrap i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--red));transition:width .6s}
+.mStory{font-size:15.5px;font-weight:500;line-height:1.6;margin-bottom:12px;color:var(--ink)}
+.tok{font-style:normal;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.92em;padding:1px 7px;border-radius:5px;border:1px solid;white-space:nowrap}
+.tok{color:var(--amber);border-color:rgba(255,200,87,.5);background:rgba(255,200,87,.1)}
+.tok.idx{color:var(--cyan);border-color:rgba(56,214,245,.55);background:rgba(56,214,245,.12)}
+.tok.cmd{color:var(--neon);border-color:rgba(61,220,151,.55);background:rgba(61,220,151,.12)}
+.mtpl{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:19px;background:var(--code);border:1px solid var(--line2);
+  border-radius:8px;padding:12px 8px;display:flex;flex-wrap:wrap;gap:3px;align-items:center;justify-content:center;color:#cfd9f2;
+  box-shadow:inset 0 0 18px rgba(0,0,0,.5)}
+.mission.done .mtpl{border-color:var(--neon)}
+.tname{font-weight:700;text-shadow:0 0 10px currentColor}
+.tnameS{color:var(--amber)}
+.mi{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:19px;color:var(--neon);text-align:center;border:none;
+  border-bottom:2px dashed var(--line2);background:transparent;outline:none;padding:0 2px;width:10ch}
+.mi:focus{border-bottom:2px solid var(--neon);background:rgba(61,220,151,.07)}
+.mi[readonly]{border-bottom-color:transparent;color:var(--amber)}
+.mfb{font-family:'JetBrains Mono',monospace;font-size:13px;min-height:22px;margin-top:8px}
+.mfb.err{color:var(--red)}.mfb.ok{color:var(--neon)}
+.mBtns{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.btn{font-family:'Unbounded',cursive;font-weight:700;font-size:12px;letter-spacing:1px;color:var(--neon);
+  background:transparent;border:1px solid var(--neon);border-radius:8px;padding:9px 18px;cursor:pointer;transition:.15s}
+.btn:hover{background:rgba(61,220,151,.12);box-shadow:0 0 14px rgba(61,220,151,.3)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:default;box-shadow:none;background:transparent}
+.btn.dim{color:var(--dim);border-color:var(--line2)}
+.btn.dim:hover{background:rgba(143,163,200,.08);box-shadow:none}
+.btn.exit{color:var(--red);border-color:var(--red)}
+.btn.exit:hover{background:rgba(255,93,115,.12);box-shadow:0 0 14px rgba(255,93,115,.3)}
+.stamp{position:absolute;top:10px;right:60px;border:1px solid var(--neon);color:var(--neon);font-family:'JetBrains Mono',monospace;
+  font-weight:700;font-size:11px;padding:2px 9px;border-radius:5px;transform:rotate(4deg);animation:popIn .4s;background:rgba(61,220,151,.08)}
+
+.cheat{display:none;background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.6}
+.cheat.open{display:block}
+.cheat h4{font-family:'Unbounded',cursive;font-size:11px;letter-spacing:1px;color:var(--dim);margin:8px 0 5px}
+.cheat code{font-family:'JetBrains Mono',monospace;font-size:11.5px;background:var(--code);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--neon)}
+.cheat .err{color:var(--red)}
+
+.scene{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:14px 14px 70px;
+  background:linear-gradient(180deg,#0d1430 0%,#0c1226 55%,#0a0f1e 100%);box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.scene::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.8;
+  background-image:
+   radial-gradient(1px 1px at 22% 24%,rgba(255,255,255,.75),transparent),
+   radial-gradient(1px 1px at 58% 38%,rgba(255,255,255,.45),transparent),
+   radial-gradient(1.5px 1.5px at 82% 16%,rgba(255,255,255,.8),transparent),
+   radial-gradient(1px 1px at 40% 12%,rgba(255,255,255,.4),transparent),
+   radial-gradient(1px 1px at 70% 30%,rgba(255,255,255,.5),transparent);
+  background-size:340px 220px}
+.moon{position:absolute;top:16px;right:26px;width:42px;height:42px;border-radius:50%;background:#e8eefc;opacity:.9;
+  box-shadow:0 0 26px rgba(232,238,252,.5),inset -9px -7px 0 rgba(0,0,0,.14)}
+.scene::after{content:'';position:absolute;left:0;right:0;bottom:0;height:58px;background:#0a0f1c;border-top:1px solid var(--line2);
+  background-image:repeating-linear-gradient(90deg,rgba(255,200,87,.5) 0 18px,transparent 18px 40px);
+  background-size:100% 2px;background-repeat:no-repeat}
+.sceneHead{position:relative;z-index:2;text-align:center}
+.sector{display:inline-flex;gap:9px;align-items:center;font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;
+  color:var(--ink);border:1px solid var(--line2);background:var(--panel2);padding:7px 16px;border-radius:8px}
+.sector i{width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.lenChip{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);margin-left:8px}
+.sceneSub{text-align:center;position:relative;z-index:2;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--dim);margin-top:6px}
+.sceneSub b{color:var(--amber);font-weight:600}
+.plots{display:flex;flex-wrap:wrap;gap:12px 10px;justify-content:flex-start;align-items:flex-end;position:relative;z-index:2;margin:16px 0 4px}
+
+.plot{width:110px;position:relative;padding-top:20px}
+.bld{position:relative;width:100px;height:100px;margin:0 auto;background:#141d33;border:1px solid var(--line2);
+  border-top:3px solid var(--ac);border-radius:5px 5px 0 0;
+  box-shadow:0 8px 18px rgba(0,0,0,.5),0 0 14px var(--acg)}
+.ant{position:absolute;top:-12px;right:14px;width:2px;height:12px;background:var(--line2)}
+.ant::after{content:'';position:absolute;top:-4px;left:-2px;width:5px;height:5px;border-radius:50%;background:var(--red);
+  box-shadow:0 0 6px var(--red);animation:blink 2s infinite}
+.win{position:absolute;top:14px;left:10px;width:36px;height:32px;background:#0a1122;border:1px solid var(--ac);border-radius:3px;
+  overflow:hidden;box-shadow:0 0 8px var(--acg),inset 0 0 7px rgba(0,0,0,.7)}
+.peek{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font-size:24px;animation:peek 7s ease-in-out infinite}
+.plot.open .peek{opacity:0;transition:opacity .3s}
+.win::after{content:'';position:absolute;inset:0;opacity:.5;
+  background:linear-gradient(var(--ac),var(--ac)) center/100% 2px no-repeat,linear-gradient(var(--ac),var(--ac)) center/2px 100% no-repeat}
+.doorway{position:absolute;right:10px;bottom:0;width:36px;height:56px;background:#070c16;border:1px solid var(--line2);
+  border-bottom:none;border-radius:4px 4px 0 0;perspective:240px}
+.sign{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:9px;
+  font-weight:700;letter-spacing:.5px;color:var(--ac);border:1px solid var(--ac);background:#0a1122;padding:1px 6px;border-radius:3px;
+  white-space:nowrap;z-index:6;box-shadow:0 0 8px var(--acg)}
+.door{position:absolute;inset:0;border-radius:4px 4px 0 0;z-index:3;transform-origin:left center;
+  background:linear-gradient(180deg,#1b2742,#141d33);border:1px solid var(--ac);
+  display:flex;align-items:center;justify-content:center;transition:transform .9s cubic-bezier(.55,-.15,.35,1.15)}
+.plot.open .door{transform:rotateY(-105deg)}
+.plate{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:11px;color:var(--ac);border:1px solid var(--ac);
+  border-radius:3px;padding:1px 5px;background:#0a1122}
+.resident{position:absolute;bottom:0;right:-2px;z-index:5;text-align:center}
+.rbody{display:block;font-size:26px;line-height:1;animation:bob 2s ease-in-out infinite}
+.rtag{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:8px;
+  color:var(--ac);border:1px solid var(--ac);background:#0a1122;padding:0 4px;border-radius:3px;white-space:nowrap}
+.plot.open .resident.spawn{animation:walkout 1s .45s cubic-bezier(.34,1.35,.55,1) both}
+.resident.go{animation:goOut 1.05s ease-in forwards}
+.resident.come{animation:comeIn 1.15s cubic-bezier(.3,1.3,.5,1) forwards}
+.resident.excite .rbody{animation:jump .5s ease 2}
+.plot.pulse .bld{animation:hintPulse .7s ease-in-out 2}
+.bld.construct{animation:buildPop .95s cubic-bezier(.3,1.5,.5,1)}
+.bld.demolish{animation:collapse .95s ease-in forwards;transform-origin:bottom center}
+.keyErr{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) rotate(-2deg);z-index:9;background:#160b10;border:1px solid var(--red);
+  color:var(--red);font-family:'JetBrains Mono',monospace;font-weight:700;font-size:clamp(13px,2.2vw,19px);padding:10px 18px;border-radius:8px;
+  box-shadow:0 0 26px rgba(255,93,115,.4);animation:popIn .45s cubic-bezier(.3,1.6,.5,1)}
+.parcel{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);font-size:36px;z-index:6;animation:parcelBounce .55s ease-in-out infinite alternate}
+.fade{opacity:0!important;transition:opacity .6s}
+.cf{position:fixed;z-index:200;pointer-events:none;font-size:16px;will-change:transform}
+.mute{position:fixed;right:14px;bottom:14px;z-index:90;width:44px;height:44px;border-radius:8px;font-size:18px;cursor:pointer;
+  background:var(--panel);border:1px solid var(--line2);color:var(--dim)}
+
+.overlay{position:fixed;inset:0;background:rgba(5,8,16,.8);backdrop-filter:blur(4px);display:none;place-items:center;z-index:120;padding:18px}
+.overlay.show{display:grid}
+.menuCard{background:var(--panel);border:1px solid var(--line2);border-radius:16px;padding:34px 36px;max-width:760px;text-align:center;
+  box-shadow:0 30px 60px rgba(0,0,0,.6);animation:popIn .5s cubic-bezier(.3,1.4,.5,1)}
+.mTitle{font-family:'Unbounded',cursive;font-weight:900;font-size:clamp(30px,5vw,52px);letter-spacing:4px;color:var(--neon);
+  text-shadow:0 0 24px rgba(61,220,151,.5)}
+.mTitle .ver{font-size:.35em;color:var(--dim);vertical-align:super;letter-spacing:1px}
+.mSub{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--dim);margin:8px 0 26px}
+.mHint{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--dim);margin-top:22px;line-height:1.6}
+.winCard{background:var(--panel);border:1px solid var(--line2);border-radius:16px;padding:28px 30px;max-width:720px;text-align:center;
+  box-shadow:0 30px 60px rgba(0,0,0,.6);animation:popIn .5s cubic-bezier(.3,1.6,.5,1)}
+.winCard h2{font-family:'Unbounded',cursive;font-size:clamp(20px,3.6vw,30px);letter-spacing:2px;color:var(--neon);margin:8px 0;
+  text-shadow:0 0 18px rgba(61,220,151,.4)}
+.winBtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.confirmCard{background:var(--panel);border:1px solid var(--amber);border-radius:16px;padding:26px 28px;max-width:440px;text-align:center;
+  box-shadow:0 0 28px rgba(255,200,87,.25);animation:popIn .4s cubic-bezier(.3,1.4,.5,1)}
+.confirmCard h2{font-family:'Unbounded',cursive;font-size:18px;letter-spacing:1px;color:var(--amber);margin-bottom:12px}
+.confirmCard p{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--dim);margin-bottom:18px}
+footer{border-top:1px solid var(--line);color:var(--dim);text-align:center;padding:22px 16px;font-family:'JetBrains Mono',monospace;font-size:12px;margin-top:30px}
+
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes sway2{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes jump{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes peek{0%,62%{transform:translate(-50%,0)}70%{transform:translate(-50%,-8px) rotate(-5deg)}78%{transform:translate(-50%,-2px)}86%,100%{transform:translate(-50%,0)}}
+@keyframes walkout{0%{opacity:0;transform:translateX(-26px) scale(.4)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes goOut{0%{transform:translateX(0);opacity:1}100%{transform:translateX(170px);opacity:0}}
+@keyframes comeIn{0%{transform:translateX(-150px);opacity:0}55%{opacity:1}100%{transform:translateX(0);opacity:1}}
+@keyframes buildPop{0%{transform:translateY(44px) scale(.1);opacity:0}60%{transform:translateY(-8px) scale(1.06);opacity:1}100%{transform:none;opacity:1}}
+@keyframes collapse{0%{transform:none}12%{transform:translateX(-7px) rotate(-1deg)}24%{transform:translateX(7px) rotate(1deg)}36%{transform:translateX(-5px)}48%{transform:none}100%{transform:translateY(34px) scaleY(.12);opacity:.3}}
+@keyframes hintPulse{0%,100%{box-shadow:0 10px 24px rgba(0,0,0,.5)}50%{box-shadow:0 0 26px var(--acg),0 0 10px var(--ac)}}
+@keyframes slotFlash{0%{background:rgba(255,200,87,.3)}100%{background:transparent}}
+@keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes parcelBounce{from{transform:translate(-50%,0)}to{transform:translate(-50%,-12px)}}
+@keyframes shakeX{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.shake{animation:shakeX .5s}
+
+@media (max-width:1080px){
+  .layout{grid-template-columns:1fr}
+  .side{display:contents}
+  .mission{position:sticky;top:56px;z-index:65;box-shadow:0 14px 30px rgba(0,0,0,.6)}
+  .board{margin:0 14px}
+  .snake{margin:0 14px}
+}
+@media (max-width:640px){
+  .termTxt{font-size:12px}
+  .mtpl{font-size:16px}.mi{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  .peek,.snakeBody,.rbody,.parcel,.ant::after,.cur{animation:none!important}
+  .plot.open .resident.spawn{opacity:1;animation:none}
+  .board.boardPulseAnim{animation:none}
+  .str.target,.str.ghost{animation:none}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">PYVILLE<span class="cur">▮</span></div>
+  <div class="lvl" id="lvlChip">MODULE 1 // STRING INDEXING</div>
+  <div class="prog"><span id="progTxt">0/8</span><div class="pbar"><i id="progFill"></i></div></div>
+</header>
+
+<div class="layout">
+  <aside class="side">
+    <div class="board" id="boardStringWrap"><span class="boardTag tagS">str · text</span><div id="boardString"></div></div>
+
+    <div class="snake" id="snake">
+      <div class="snakeBody">🐍</div>
+      <div class="term" id="term">
+        <div class="termTxt" id="termTxt">…awaiting command…</div>
+      </div>
+    </div>
+
+    <button class="btn dim" id="cheatToggle" style="align-self:flex-start">[?] CHEAT SHEET</button>
+    <div class="cheat" id="cheat">
+      <h4>// STRING BASICS</h4>
+      <div><code>text[0]</code> — first character, counting starts at 0</div>
+      <div><code>text[-1]</code> — last character (negative indexing)</div>
+      <div><code>text[-2]</code> — second-to-last character</div>
+      <div><code>len(text)</code> — total number of characters</div>
+      <div><code>text[i] = 'x'</code> → <span class="err">TypeError</span> (strings are immutable)</div>
+      <div><code class="err">text[99]</code> → IndexError: string index out of range</div>
+      <div>A space <code>' '</code> is a real character (shown here as <code>␣</code>).</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="mission" id="missionCard"></div>
+
+    <section class="scene" id="sceneS">
+      <div class="moon"></div>
+      <div class="sceneHead">
+        <span class="sector"><i></i>SECTOR S · THE STRING</span>
+        <span class="lenChip" id="lenS">len = 0</span>
+      </div>
+      <div class="sceneSub">access by <b>index</b> · zero-based indexing</div>
+      <div class="plots" id="plotsS"></div>
+    </section>
+  </div>
+</div>
+
+<footer>PYVILLE v2.2 // strings = ordered sequences of Unicode characters · accessed by zero-based indices [ ]</footer>
+
+<button class="mute" id="muteBtn" title="toggle sound">🔊</button>
+
+<div class="overlay show" id="initOv">
+  <div class="menuCard">
+    <div class="mTitle">PYVILLE<span class="ver">STRINGS</span></div>
+    <div class="mSub">// interactive string indexing trainer</div>
+    <p style="color:var(--dim); margin-bottom:16px; font-size:14px;">Type any text to build your street (3 to 12 characters):</p>
+    <input type="text" id="stringInput" maxlength="12" placeholder="Hi! 42 🙂"
+           style="background:var(--code); border:1px solid var(--line2); color:var(--neon); font-family:'JetBrains Mono'; font-size:20px; padding:10px; border-radius:8px; text-align:center; width:100%; max-width:320px; outline:none;">
+    <div id="inputError" style="color:var(--red); font-size:12px; margin-top:8px; min-height:18px;"></div>
+    <button class="btn" id="startBtn" style="margin-top:16px;">BUILD STREET ▸</button>
+    <div class="mHint">Any characters are welcome: letters, digits, spaces, punctuation, emoji.<br>
+    A space is a character too (shown as <code style="color:var(--amber)">␣</code>).<br>
+    Length is counted exactly like Python's <code style="color:var(--amber)">len()</code> — by Unicode code points.</div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="winCard">
+    <div style="font-size:52px">🏆</div>
+    <h2>MODULE COMPLETED</h2>
+    <p id="winStats" style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--dim); margin-top:12px"></p>
+    <div id="winStars" style="font-size:30px;margin:8px 0 16px;letter-spacing:6px"></div>
+    <div class="winBtns">
+      <button class="btn dim" onclick="location.reload()">↻ NEW STRING</button>
+      <button class="btn exit" id="exitBtn">⏻ EXIT</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="confirmOv">
+  <div class="confirmCard">
+    <h2>⚠ RETURN TO MENU?</h2>
+    <p>Your current progress will be lost.</p>
+    <div class="winBtns">
+      <button class="btn exit" id="confirmYes">YES, RESET</button>
+      <button class="btn dim" id="confirmNo">STAY</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let userString = "";
+let strChars = [];
+let missions = [], mi = 0, mistakes = 0, running = false;
+const openSet = new Set();
+const ACC = [['#38d6f5','rgba(56,214,245,.30)'],['#3ddc97','rgba(61,220,151,.30)'],['#ffc857','rgba(255,200,87,.30)'],
+ ['#ff7a6b','rgba(255,122,107,.30)'],['#8f7bff','rgba(143,123,255,.30)'],['#ff8fb1','rgba(255,143,217,.30)'],
+ ['#7ee08a','rgba(126,224,138,.30)'],['#63b3ff','rgba(99,179,255,.30)']];
+
+const plotsEl = {s: document.getElementById('plotsS')};
+const sceneEl = {s: document.getElementById('sceneS')};
+const boardEl = {s: document.getElementById('boardStringWrap')};
+
+function esc(s){
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function displayChar(c){ return c === ' ' ? '␣' : c; }
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  const val = document.getElementById('stringInput').value;
+  const chars = Array.from(val);
+  const errEl = document.getElementById('inputError');
+  if (chars.length < 3) {
+    errEl.textContent = 'Too short — at least 3 characters (need a first, a second and a last).';
+    sndNo(); return;
+  }
+  if (chars.length > 12) {
+    errEl.textContent = 'Too long — keep it to 12 characters so the street fits.';
+    sndNo(); return;
+  }
+  userString = val;
+  strChars = chars;
+  errEl.textContent = '';
+  document.getElementById('initOv').classList.remove('show');
+  startModule();
+});
+document.getElementById('stringInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('startBtn').click();
+});
+
+function renderBoards(o = {}) {
+  if (!strChars.length) { document.getElementById('boardString').innerHTML = ''; return; }
+  const { fS = [], targetIdx = null } = o;
+
+  const S = strChars.map((c, i) => {
+    const on = openSet.has('s' + i);
+    const cls = 'str' + (on ? ' on' : '') + (fS.includes(i) ? ' lit' : '') +
+                ((targetIdx === i) ? ' target' : '');
+    return `<span class="${cls}">${esc(displayChar(c))}</span>`;
+  });
+
+  document.getElementById('boardString').innerHTML =
+    `<span class="var varS">text</span> <span class="pun">=</span> <span class="q">"</span>` +
+    S.join('') + `<span class="q">"</span>`;
+  document.getElementById('lenS').textContent = `len = ${strChars.length}`;
+}
+
+function updateBoardVisibility(st) {
+  boardEl.s.style.display = (st === 's') ? '' : 'none';
+  boardEl.s.classList.toggle('active', st === 's');
+}
+
+function renderStreet() {
+  const cont = plotsEl.s;
+  cont.innerHTML = '';
+  strChars.forEach((c, i) => {
+    const p = document.createElement('div');
+    p.className = 'plot';
+    p.dataset.uid = 's' + i;
+    const ac = ACC[i % 8];
+    p.style.setProperty('--ac', ac[0]);
+    p.style.setProperty('--acg', ac[1]);
+    const dc = esc(displayChar(c));
+    p.innerHTML = `<div class="bld">${(i % 3 === 0 ? '<div class="ant"></div>' : '')}
+      <div class="win"><div class="peek" style="animation-delay:${-(i * 1.3).toFixed(1)}s">${dc}</div></div>
+      <div class="doorway"><div class="door"><span class="plate">${i}</span></div></div></div>`;
+    cont.appendChild(p);
+  });
+}
+
+function plotByUid(uid) { return document.querySelector(`.plot[data-uid="${uid}"]`); }
+
+function pulseBoard(side) {
+  const b = boardEl[side];
+  b.classList.add('pulse', 'boardPulseAnim');
+  setTimeout(() => b.classList.remove('pulse', 'boardPulseAnim'), 3100);
+}
+
+function readAnim1(st, i, char, cb) {
+  const p = document.querySelector(`.plot[data-uid="${st}${i}"]`);
+  if (!p) { cb && cb(); return; }
+  p.classList.add('open');
+  const res = document.createElement('div');
+  res.className = 'resident spawn';
+  const dc = esc(displayChar(char));
+  res.innerHTML = `<span class="rbody">${dc}</span><span class="rtag">idx ${i}</span>`;
+  p.appendChild(res);
+  burst(p.querySelector('.bld'));
+  sndOk();
+  setTimeout(() => {
+    openSet.add(st + i);
+    renderBoards({ fS: st === 's' ? [i] : [] });
+    cb && cb();
+  }, 1700);
+}
+
+function indexErrScene(st, idx, cb) {
+  const scene = sceneEl[st];
+  const par = document.createElement('div');
+  par.className = 'parcel';
+  par.textContent = '📦';
+  scene.appendChild(par);
+  setTimeout(() => {
+    const s = document.createElement('div');
+    s.className = 'keyErr';
+    s.textContent = `IndexError: string index ${idx} out of range`;
+    scene.appendChild(s);
+    sndNo();
+    setTimeout(() => {
+      s.classList.add('fade'); par.classList.add('fade');
+      setTimeout(() => { s.remove(); par.remove(); cb(); }, 700);
+    }, 2600);
+  }, 900);
+}
+
+function burst(el) {
+  if (!el) return;
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 3;
+  const chars = ['✦', '✧', '◆', '●'];
+  const cols = ['#3ddc97', '#38d6f5', '#ffc857', '#8f7bff'];
+  for (let k = 0; k < 12; k++) {
+    const p = document.createElement('span');
+    p.className = 'cf'; p.textContent = chars[k % 4];
+    p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.color = cols[k % 4];
+    document.body.appendChild(p);
+    const a = Math.random() * Math.PI * 2, dist = 46 + Math.random() * 80;
+    p.animate([
+      { transform: 'translate(0,0)', opacity: 1 },
+      { transform: `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist - 42}px) rotate(${Math.random() * 200 - 100}deg)`, opacity: 0 }
+    ], { duration: 700 + Math.random() * 450, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => p.remove();
+  }
+}
+
+let ctx = null, muted = false;
+function ac() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return ctx; }
+document.addEventListener('pointerdown', () => ac(), { once: true });
+function tone(f, d, type, vol, delay) {
+  if (muted) return;
+  const c = ac(); if (!c) return;
+  const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + (delay || 0);
+  o.type = type || 'sine'; o.frequency.value = f; o.connect(g); g.connect(c.destination);
+  g.gain.setValueAtTime(vol || .14, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.start(t); o.stop(t + d);
+}
+function sndOk() { tone(660, .09, 'square', .08); tone(990, .14, 'square', .08, .1); }
+function sndNo() { tone(160, .22, 'sawtooth', .09); }
+function sndWin() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', .16, i * .14)); }
+document.getElementById('muteBtn').addEventListener('click', e => {
+  muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊';
+});
+
+const term = document.getElementById('term'), termTxt = document.getElementById('termTxt'), snakeEl = document.getElementById('snake');
+function say(msg, mode) {
+  termTxt.textContent = msg;
+  const err = (mode === 'err');
+  termTxt.classList.toggle('err', err);
+  term.classList.toggle('err', err);
+}
+function snakeNo() { snakeEl.classList.add('shake'); setTimeout(() => snakeEl.classList.remove('shake'), 600); }
+
+function buildMissions() {
+  const L = strChars.length;
+  const IDX_INPUT = `<input class="mi mi-idx" maxlength="3" inputmode="numeric" placeholder="#" autocomplete="off">`;
+  return [
+    {
+      st: 's', op: 'text[i] → character',
+      story: `The Mayor requests: who lives in apartment <b class="tok idx">0</b>? Remember, counting starts at zero!`,
+      tpl: `<span class="tname tnameS">text</span><span class="pun">[</span> ${IDX_INPUT} <span class="pun">]</span>`,
+      check: v => {
+        const n = v[0].trim();
+        if (!/^-?\d+$/.test(n)) return { ok: false, msg: 'TypeError: string indices must be integers.' };
+        if (parseInt(n, 10) === 0) return { ok: true };
+        return { ok: false, msg: 'The FIRST character is at index 0.' };
+      },
+      run: cb => readAnim1('s', 0, strChars[0], cb),
+      after: `text[0] → '${displayChar(strChars[0])}'. Indexing starts at ZERO.`
+    },
+    {
+      st: 's', op: 'text[i] → character',
+      story: `Now check the second apartment. Which index gives the second character?`,
+      tpl: `<span class="tname tnameS">text</span><span class="pun">[</span> ${IDX_INPUT} <span class="pun">]</span>`,
+      check: v => {
+        if (v[0].trim() === '1') return { ok: true };
+        return { ok: false, msg: 'The second character is at index 1.' };
+      },
+      run: cb => readAnim1('s', 1, strChars[1], cb),
+      after: `text[1] → '${displayChar(strChars[1])}'.`
+    },
+    {
+      st: 's', op: 'text[i] → character',
+      story: `Let's go further! Who lives in apartment <b class="tok idx">2</b> (the third one)?`,
+      tpl: `<span class="tname tnameS">text</span><span class="pun">[</span> ${IDX_INPUT} <span class="pun">]</span>`,
+      check: v => {
+        if (v[0].trim() === '2') return { ok: true };
+        return { ok: false, msg: 'The third character is at index 2.' };
+      },
+      run: cb => readAnim1('s', 2, strChars[2], cb),
+      after: `text[2] → '${displayChar(strChars[2])}'. Index 2 = third position.`
+    },
+    {
+      st: 's', op: 'text[-1] → last character',
+      story: `Python supports negative indexing! Get the <b class="tok">last</b> character using index <b class="tok idx">-1</b>.`,
+      tpl: `<span class="tname tnameS">text</span><span class="pun">[</span> ${IDX_INPUT} <span class="pun">]</span>`,
+      check: v => {
+        if (v[0].trim() === '-1') return { ok: true };
+        return { ok: false, msg: 'Use -1 to grab the last character.' };
+      },
+      run: cb => readAnim1('s', L - 1, strChars[L - 1], cb),
+      after: `text[-1] → '${displayChar(strChars[L - 1])}'. Negative indices count from the end.`
+    },
+    {
+      st: 's', op: 'text[-2] → second-to-last',
+      story: `Now try the <b class="tok">second-to-last</b> character. What negative index gives it?`,
+      tpl: `<span class="tname tnameS">text</span><span class="pun">[</span> ${IDX_INPUT} <span class="pun">]</span>`,
+      check: v => {
+        if (v[0].trim() === '-2') return { ok: true };
+        return { ok: false, msg: 'Use -2 for the second-to-last character.' };
+      },
+      run: cb => readAnim1('s', L - 2, strChars[L - 2], cb),
+      after: `text[-2] → '${displayChar(strChars[L - 2])}'. -2 = one before the last.`
+    },
+    {
+      st: 's', op: 'text[i] → character',
+      story: `Same last character, but with a POSITIVE index. The length is ${L} — what is the last valid index?`,
+      tpl: `<span class="tname tnameS">text</span><span class="pun">[</span> ${IDX_INPUT} <span class="pun">]</span>`,
+      check: v => {
+        const n = parseInt(v[0].trim(), 10);
+        if (n === L - 1) return { ok: true };
+        return { ok: false, msg: `Last index = len - 1 = ${L} - 1 = ${L - 1}.` };
+      },
+      run: cb => readAnim1('s', L - 1, strChars[L - 1], cb),
+      after: `text[${L - 1}] → '${displayChar(strChars[L - 1])}'. Max index is always len - 1.`
+    },
+    {
+      st: 's', op: 'text[i] → IndexError',
+      story: `Let's break it! Try index <b class="tok idx">${L + 5}</b> and watch what the Python terminal says.`,
+      tpl: `<span class="tname tnameS">text</span><span class="pun">[</span> ${IDX_INPUT} <span class="pun">]</span>`,
+      check: v => {
+        if (parseInt(v[0].trim(), 10) === L + 5) return { ok: true };
+        return { ok: false, msg: `Type exactly ${L + 5} to trigger the error.` };
+      },
+      run: cb => indexErrScene('s', L + 5, cb),
+      after: `IndexError: string index out of range. Always check your bounds!`
+    },
+    {
+      st: 's', op: 'text[i] → IndexError (negative)',
+      story: `Negative indices have limits too! Try index <b class="tok idx">-${L + 1}</b> and see what happens.`,
+      tpl: `<span class="tname tnameS">text</span><span class="pun">[</span> ${IDX_INPUT} <span class="pun">]</span>`,
+      check: v => {
+        if (parseInt(v[0].trim(), 10) === -(L + 1)) return { ok: true };
+        return { ok: false, msg: `Type exactly -${L + 1} to trigger the error.` };
+      },
+      run: cb => indexErrScene('s', -(L + 1), cb),
+      after: `IndexError: negative index out of range. Valid negative indices: -1 to -${L}.`
+    }
+  ];
+}
+
+const card = document.getElementById('missionCard');
+function setProg(n) {
+  document.getElementById('progTxt').textContent = n + '/' + missions.length;
+  document.getElementById('progFill').style.width = (n / missions.length * 100) + '%';
+}
+
+function startModule() {
+  mi = 0; running = false; openSet.clear(); mistakes = 0;
+  missions = buildMissions();
+  document.getElementById('lvlChip').textContent = 'MODULE 1 // STRING INDEXING';
+  renderStreet();
+  renderBoards();
+  updateBoardVisibility('s');
+  showMission();
+  say('Module 1. Strings are accessed by zero-based index. Your string: "' + userString + '" (len ' + strChars.length + ').');
+}
+
+function showMission() {
+  const m = missions[mi];
+  updateBoardVisibility(m.st);
+  card.classList.remove('done');
+  card.innerHTML =
+    `<div class="mHead"><span class="chip chipS">STRING</span>` +
+    `<span class="chip chipOp">${m.op}</span><span class="mNum">${(mi + 1)}/${missions.length}</span>` +
+    `<button class="menuBtn" id="missionMenuBtn" title="Return to menu">✕ MENU</button></div>` +
+    `<div class="mBarWrap"><i id="mBar"></i></div>` +
+    `<div class="mStory">${m.story}</div>` +
+    `<div class="mtpl">${m.tpl}</div>` +
+    `<div class="mfb" id="mfb"></div>` +
+    `<div class="mBtns"><button class="btn" id="runBtn">▸ EXECUTE</button></div>`;
+  document.getElementById('mBar').style.width = (mi / missions.length * 100) + '%';
+  setProg(mi);
+  card.querySelectorAll('.mi').forEach(inp => inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); onBtn(); } }));
+  document.getElementById('runBtn').addEventListener('click', onBtn);
+  document.getElementById('missionMenuBtn').addEventListener('click', requestMenu);
+}
+
+function fb(t, c) {
+  const f = document.getElementById('mfb');
+  if (f) { f.className = 'mfb ' + c; f.textContent = t; }
+}
+
+function onBtn() {
+  if (running) return;
+  const btn = document.getElementById('runBtn');
+  if (!btn || btn.disabled) return;
+  if (card.classList.contains('done')) next(); else tryRun();
+}
+
+function tryRun() {
+  const m = missions[mi], btn = document.getElementById('runBtn');
+  const vals = [...card.querySelectorAll('.mi')].map(i => i.value);
+  if (vals.some(v => !v.trim())) { fb('', ''); say('Empty argument. Fill in the index field.', 'err'); return; }
+  const r = m.check(vals);
+  if (!r.ok) {
+    mistakes++; sndNo(); snakeNo();
+    card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+    fb('', ''); say(r.msg, 'err');
+    return;
+  }
+  running = true;
+  card.querySelectorAll('.mi').forEach(i => i.readOnly = true);
+  btn.disabled = true; btn.textContent = '… EXECUTING';
+  fb('', '');
+  setTimeout(() => m.run(() => {
+    running = false;
+    card.classList.add('done');
+    if (!card.querySelector('.stamp')) {
+      const s = document.createElement('div'); s.className = 'stamp'; s.textContent = 'OK ✔'; card.appendChild(s);
+    }
+    fb('', ''); say(m.after);
+    document.getElementById('mBar').style.width = ((mi + 1) / missions.length * 100) + '%';
+    setProg(mi + 1);
+    btn.disabled = false;
+    btn.textContent = (mi + 1 < missions.length) ? 'NEXT ▸' : '■ FINISH';
+  }), 500);
+}
+
+function next() {
+  mi++;
+  if (mi >= missions.length) { finale(); return; }
+  showMission();
+}
+
+function finale() {
+  sndWin();
+  document.getElementById('winStats').textContent = `queries: ${missions.length} · mistakes: ${mistakes}`;
+  const stars = mistakes <= 2 ? 3 : (mistakes <= 4 ? 2 : 1);
+  document.getElementById('winStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+  document.getElementById('overlay').classList.add('show');
+  let n = 0; const iv = setInterval(() => {
+    burst({ getBoundingClientRect: () => ({ left: Math.random() * innerWidth * .85, top: Math.random() * innerHeight * .5, width: 80, height: 40 }) });
+    if (++n > 6) clearInterval(iv);
+  }, 380);
+}
+
+function requestMenu() { document.getElementById('confirmOv').classList.add('show'); }
+
+document.getElementById('confirmYes').addEventListener('click', () => {
+  document.getElementById('confirmOv').classList.remove('show');
+  document.getElementById('initOv').classList.add('show');
+  document.getElementById('stringInput').value = '';
+  document.getElementById('inputError').textContent = '';
+  userString = ""; strChars = [];
+  document.getElementById('boardString').innerHTML = '';
+  document.getElementById('plotsS').innerHTML = '';
+  document.getElementById('lenS').textContent = 'len = 0';
+  setProg(0);
+  say('…awaiting command…');
+});
+document.getElementById('confirmNo').addEventListener('click', () => document.getElementById('confirmOv').classList.remove('show'));
+document.getElementById('cheatToggle').addEventListener('click', () => document.getElementById('cheat').classList.toggle('open'));
+document.getElementById('exitBtn').addEventListener('click', () => {
+  window.close();
+  document.getElementById('overlay').innerHTML =
+    `<div class="winCard"><div style="font-size:52px">🐍</div><h2>SESSION ENDED</h2>` +
+    `<p style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--dim)">Process stopped. You may close this tab.</p></div>`;
+});
+
+renderBoards();
+</script>
+</body>
+</html>
