@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magic Cauldron & the while Spell 🪄</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', 'Marker Felt', cursive, sans-serif;
+            background: linear-gradient(135deg, #1a0b2e 0%, #2d1b4e 50%, #4a154b 100%);
+            color: #fff;
+            margin: 0;
+            padding: 10px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #f8e8ff;
+            text-shadow: 0 0 10px #d48cff, 0 0 20px #9d4edd;
+            margin: 0 0 8px 0;
+            font-size: 24px;
+        }
+
+        .story {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 10px;
+            max-width: 900px;
+            text-align: center;
+            margin-bottom: 10px;
+            border: 1px solid #d48cff;
+            font-size: 14px;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+            max-width: 1100px;
+            align-items: flex-start;
+        }
+
+        .left-column {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
+            min-width: 300px;
+            max-width: 450px;
+        }
+
+        .right-column {
+            flex: 1;
+            min-width: 300px;
+            max-width: 450px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .magic-area {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 15px;
+            border: 2px solid #7b2cbf;
+            text-align: center;
+            box-shadow: 0 0 15px rgba(123, 44, 191, 0.5);
+        }
+
+        .magic-area h3 {
+            margin: 0 0 5px 0;
+            font-size: 16px;
+        }
+
+        .cauldron {
+            font-size: 50px;
+            margin: 5px 0;
+            display: inline-block;
+            transition: transform 0.3s;
+        }
+        
+        .cauldron.bubble {
+            animation: bubble 0.5s ease;
+        }
+
+        @keyframes bubble {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15) rotate(5deg); }
+            100% { transform: scale(1); }
+        }
+
+        .crystals {
+            min-height: 35px;
+            font-size: 24px;
+            letter-spacing: 3px;
+            margin: 5px 0;
+        }
+
+        .crystal-appear {
+            animation: popIn 0.5s cubic-bezier(0.17, 0.67, 0.83, 0.67);
+            display: inline-block;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
+
+        .code-area {
+            background: #2b2b2b;
+            padding: 12px;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            border: 1px solid #444;
+        }
+
+        .code-area h3 {
+            margin: 0 0 8px 0;
+            font-size: 15px;
+        }
+
+        .code-line {
+            padding: 4px 5px;
+            border-radius: 4px;
+            transition: background 0.3s;
+            white-space: pre;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .active-line {
+            background: rgba(255, 215, 0, 0.25);
+            border-left: 3px solid gold;
+            box-shadow: 0 0 8px rgba(255, 215, 0, 0.3);
+        }
+
+        .check-box {
+            margin-top: 10px;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 8px;
+            min-height: 40px;
+            font-size: 13px;
+            text-align: center;
+            border: 1px dashed #d48cff;
+        }
+
+        .check-true { color: #4ade80; }
+        .check-false { color: #f87171; }
+
+        select {
+            background: #3c096c;
+            color: #fff;
+            border: 1px solid #d48cff;
+            padding: 3px 5px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .controls {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 8px 14px;
+            font-size: 14px;
+            font-family: 'Comic Sans MS', cursive;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+        }
+
+        .btn-run {
+            background: linear-gradient(45deg, #ff006e, #8338ec);
+            color: white;
+            box-shadow: 0 3px 10px rgba(131, 56, 236, 0.4);
+        }
+
+        .btn-run:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(131, 56, 236, 0.6);
+        }
+
+        .btn-stop {
+            background: linear-gradient(45deg, #dc2626, #991b1b);
+            color: white;
+            box-shadow: 0 3px 10px rgba(220, 38, 38, 0.4);
+            display: none;
+        }
+
+        .btn-stop:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(220, 38, 38, 0.6);
+        }
+
+        .btn-reset {
+            background: #555;
+            color: white;
+        }
+
+        .console {
+            background: #0a0a0a;
+            color: #0f0;
+            padding: 12px;
+            border-radius: 12px;
+            height: calc(100vh - 180px);
+            min-height: 500px;
+            max-height: 700px;
+            overflow-y: auto;
+            text-align: left;
+            font-family: 'Courier New', monospace;
+            border: 2px solid #333;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5), inset 0 0 20px rgba(0, 255, 0, 0.05);
+            box-sizing: border-box;
+            font-size: 13px;
+        }
+
+        .console-header {
+            background: linear-gradient(90deg, #1a1a1a, #2a2a2a);
+            padding: 8px 12px;
+            border-radius: 8px 8px 0 0;
+            margin: -12px -12px 10px -12px;
+            border-bottom: 1px solid #444;
+            font-family: 'Comic Sans MS', cursive;
+            font-size: 16px;
+            color: #d48cff;
+            text-align: center;
+            text-shadow: 0 0 5px #d48cff;
+        }
+        
+        .console p { 
+            margin: 3px 0; 
+            padding: 2px 4px;
+            border-radius: 3px;
+            animation: fadeIn 0.4s ease;
+            line-height: 1.3;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .success { color: #4ade80 !important; font-weight: bold; }
+        .error { color: #ff6b6b !important; font-weight: bold; }
+        .warning { color: #ffcc00 !important; font-weight: bold; }
+        .info { color: #60a5fa !important; }
+
+        .console::-webkit-scrollbar { width: 6px; }
+        .console::-webkit-scrollbar-track { background: #1a1a1a; border-radius: 3px; }
+        .console::-webkit-scrollbar-thumb { background: #7b2cbf; border-radius: 3px; }
+
+    </style>
+</head>
+<body>
+
+    <h1>🔮 Magic Cauldron & the <code>while</code> Spell 🪄</h1>
+    
+    <div class="story">
+        <p>Hi there, young witch! 🧙‍♀️ To charge your magic wand, you need to collect <b>5 magic crystals</b>.<br>
+        The spell's condition is already set: <b>"while there are fewer than 5 crystals"</b>.<br>
+        Your task is to choose <b>how exactly</b> the crystals will appear inside the loop!</p>
+    </div>
+
+    <div class="game-container">
+        <div class="left-column">
+            <div class="magic-area">
+                <h3>Alchemy ✨</h3>
+                <div class="cauldron" id="cauldron">🔮</div>
+                <div>Crystals: <b id="counter">0</b> / 5</div>
+                <div class="crystals" id="crystalDisplay"></div>
+            </div>
+
+            <div class="code-area">
+                <h3 style="color: #d48cff;">📜 Spell Book</h3>
+                
+                <div class="code-line" id="line1">crystals = 0</div>
+                <div class="code-line" id="line2">while crystals &lt; 5:</div>
+                <div class="code-line" id="line3">    crystals = crystals <select id="math">
+                    <option value="+1">+ 1</option>
+                    <option value="-1">- 1</option>
+                    <option value="+2">+ 2</option>
+                    <option value="+0">+ 0</option>
+                </select></div>
+                <div class="code-line" id="line4">    print("✨ Crystal!")</div>
+
+                <div class="check-box" id="checkBox">
+                    The condition check will appear here...
+                </div>
+
+                <div class="controls">
+                    <button class="btn-run" id="runBtn">Cast Spell ✨</button>
+                    <button class="btn-stop" id="stopBtn">Stop 🛑</button>
+                    <button class="btn-reset" id="resetBtn">Reset 🔄</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-column">
+            <div class="console" id="console">
+                <div class="console-header">📜 Spell Progress</div>
+                <p style="color: #888;"># Here you'll see what the computer is doing...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const runBtn = document.getElementById('runBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const consoleOut = document.getElementById('console');
+        const crystalDisplay = document.getElementById('crystalDisplay');
+        const counter = document.getElementById('counter');
+        const cauldron = document.getElementById('cauldron');
+        const checkBox = document.getElementById('checkBox');
+        
+        const mathSelect = document.getElementById('math');
+
+        const lines = [
+            document.getElementById('line1'),
+            document.getElementById('line2'),
+            document.getElementById('line3'),
+            document.getElementById('line4')
+        ];
+
+        let isRunning = false;
+        let isStopped = false;
+
+        function clearUI() {
+            consoleOut.innerHTML = '<div class="console-header">📜 Spell Progress</div><p style="color: #888;"># Here you\'ll see what the computer is doing...</p>';
+            crystalDisplay.innerHTML = '';
+            counter.textContent = '0';
+            checkBox.textContent = 'The condition check will appear here...';
+            checkBox.className = 'check-box';
+            lines.forEach(l => l.classList.remove('active-line'));
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function addLog(html) {
+            const p = document.createElement('p');
+            p.innerHTML = html;
+            consoleOut.appendChild(p);
+            consoleOut.scrollTop = consoleOut.scrollHeight;
+        }
+
+        runBtn.addEventListener('click', async () => {
+            if (isRunning) return;
+            
+            isStopped = false;
+            isRunning = true;
+            
+            runBtn.style.display = 'none';
+            stopBtn.style.display = 'inline-block';
+            
+            clearUI();
+            consoleOut.innerHTML = '<div class="console-header">📜 Spell Progress</div>';
+            
+            let crystals = 0;
+            const op = mathSelect.value;
+            let steps = 0;
+            const maxSteps = 20;
+
+            // Step 1: Initialization (2.5 seconds)
+            lines[0].classList.add('active-line');
+            addLog(`<span class="info">📖 Creating variable crystals = 0</span>`);
+            await sleep(2500);
+            lines[0].classList.remove('active-line');
+
+            // The loop itself
+            while (steps < maxSteps && !isStopped) {
+                lines[1].classList.add('active-line');
+                
+                const isTrue = crystals < 5;
+                checkBox.innerHTML = `Checking: <b>${crystals} &lt; 5</b> ?<br>` + 
+                    (isTrue ? '<span class="check-true">✅ YES! Going inside the loop</span>' 
+                            : '<span class="check-false">❌ NO! Exiting the loop</span>');
+                checkBox.className = 'check-box ' + (isTrue ? 'check-true' : 'check-false');
+                
+                addLog(`<span class="info">🔍 Check: ${crystals} &lt; 5 → <b>${isTrue ? 'YES ✅' : 'NO ❌'}</b></span>`);
+                await sleep(3000);
+                lines[1].classList.remove('active-line');
+
+                if (!isTrue) break;
+
+                lines[2].classList.add('active-line');
+                
+                if (op === "+1") crystals += 1;
+                else if (op === "-1") crystals -= 1;
+                else if (op === "+2") crystals += 2;
+                else if (op === "+0") crystals += 0;
+                
+                counter.textContent = crystals;
+                
+                if (op !== "+0" && crystals > 0) {
+                    const newCrystal = document.createElement('span');
+                    newCrystal.textContent = '💎';
+                    newCrystal.className = 'crystal-appear';
+                    crystalDisplay.appendChild(newCrystal);
+                } else if (crystals < 0) {
+                    if (steps === 0 || crystals === -1) {
+                        addLog(`<span class="warning">⚠️ crystals became negative: ${crystals}</span>`);
+                    }
+                }
+                
+                cauldron.classList.add('bubble');
+                setTimeout(() => cauldron.classList.remove('bubble'), 500);
+
+                addLog(`🔸 Iteration ${steps + 1}: crystals = ${crystals}`);
+                await sleep(2500);
+                lines[2].classList.remove('active-line');
+
+                lines[3].classList.add('active-line');
+                addLog(`✨ Crystal!`);
+                await sleep(2000);
+                lines[3].classList.remove('active-line');
+
+                steps++;
+            }
+
+            await sleep(1500);
+
+            if (isStopped) {
+                addLog(`<span class="warning">🛑 Loop stopped after ${steps} iterations.<br>crystals = ${crystals}</span>`);
+                checkBox.innerHTML = '⏸️ Loop interrupted!';
+                checkBox.className = 'check-box check-false';
+            } else if (crystals === 5) {
+                addLog(`<span class="success">✅ Success! The wand is fully charged! 🪄✨</span>`);
+                checkBox.innerHTML = '🎉 The spell worked perfectly!';
+                checkBox.className = 'check-box check-true';
+            } else if (steps >= maxSteps) {
+                addLog(`<span class="error">🌪️ Infinite loop! Magic is out of control!</span>`);
+                checkBox.innerHTML = '💥 The computer is stuck!';
+                checkBox.className = 'check-box check-false';
+            } else if (crystals > 5) {
+                addLog(`<span class="warning">⚡ More than 5 crystals (${crystals})!<br>The wand is overcharged!</span>`);
+            }
+            
+            isRunning = false;
+            runBtn.style.display = 'inline-block';
+            stopBtn.style.display = 'none';
+        });
+
+        stopBtn.addEventListener('click', () => {
+            isStopped = true;
+        });
+
+        resetBtn.addEventListener('click', () => {
+            if (isRunning) {
+                isStopped = true;
+            } else {
+                clearUI();
+            }
+        });
+    </script>
+</body>
+</html>
